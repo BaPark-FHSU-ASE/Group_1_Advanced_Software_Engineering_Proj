@@ -57,6 +57,8 @@ TEST_FILES = [
      "tests/test_item_type_routes.py",
      "tests/test_owner_routes.py",
      "tests/test_plan_routes.py",
+     "tests/test_report_repository.py",
+     "tests/test_report_routes.py",
 ]
 
 if __name__ == "__main__":

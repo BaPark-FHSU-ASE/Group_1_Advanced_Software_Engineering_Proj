@@ -12,6 +12,7 @@ from app.controllers.item_controller import item_bp
 from app.controllers.target_quantity_controller import target_quantity_bp
 from app.controllers.business_member_controller import business_member_bp
 from app.controllers.plan_controller import plan_bp
+from app.controllers.report_controller import report_bp
 
 app = Flask(__name__)
 app.teardown_appcontext(close_connections)
@@ -26,6 +27,7 @@ app.register_blueprint(item_bp)
 app.register_blueprint(target_quantity_bp)
 app.register_blueprint(business_member_bp)
 app.register_blueprint(plan_bp)
+app.register_blueprint(report_bp)
 
 
 if __name__ == "__main__":
