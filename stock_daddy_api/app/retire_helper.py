@@ -24,13 +24,34 @@ def describe_inside(inside):
 
 
 def retire_record(kind, record_id, repository):
-    data = parse_body(required={"user_id": int})
+    """Body: user_id, and optionally cascade: true to retire everything
+    inside too. Without cascade, anything still inside is a 409 (NF-REQ-13)."""
+    data = parse_body(required={"user_id": int}, optional={"cascade": bool})
     require_record_role(kind, record_id, data["user_id"], "owner")
-    outcome, inside = retire_repository.retire(kind, record_id)
+    outcome, inside = retire_repository.retire(kind, record_id, data.get("cascade", False))
     if outcome == retire_repository.NOT_EMPTY:
         message = f"Can't retire this {kind}: {describe_inside(inside)} still inside"
         return jsonify({"error": message, "still_inside": inside}), 409
 
+    result = repository.get_by_id(record_id).to_dict()
+    # What came along with it, e.g. {"storage_units": 2, "items": 21}
+    result["retired_inside"] = inside
+    return jsonify(result)
+
+
+def restore_record(kind, record_id, repository):
+    """Undo a retire (owner only). 409 if it isn't retired, or if what it
+    sits in is still retired (restore that first)."""
+    data = parse_body(required={"user_id": int})
+    require_record_role(kind, record_id, data["user_id"], "owner")
+    outcome, parent_kind = retire_repository.restore(kind, record_id)
+    word = _PARENT_WORDS.get(kind, kind)
+    if outcome == retire_repository.NOT_RETIRED:
+        raise ValidationError(f"That {word} isn't retired", 409)
+    if outcome == retire_repository.PARENT_RETIRED:
+        parent = _PARENT_WORDS[parent_kind]
+        raise ValidationError(
+            f"Can't restore this {word}: its {parent} is retired. Restore the {parent} first.", 409)
     return jsonify(repository.get_by_id(record_id).to_dict())
 
 

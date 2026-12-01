@@ -3,6 +3,12 @@
 {% block title %}Stock Daddy – {{ building.name }}{% endblock %}
 
 {% block body %}
+{#- What's inside this building, for the Retire popup -#}
+{% set inside = namespace(storages=0, items=0) %}
+{% for room in building.rooms %}
+    {% set inside.storages = inside.storages + room.storages|length %}
+    {% set inside.items = inside.items + room.storages|sum(attribute="item_count") %}
+{% endfor %}
 <div class="app-layout">
     {% include "nav.html" %}
 
@@ -52,7 +58,9 @@
                     </form>
                 </details>
                 {{ retire_button(url_for('buildings.retire_building', building_id=building.id), "this building",
-                                 "Retire its rooms first.") }}
+                                 describe_inside({"rooms": building.rooms|length,
+                                                  "storage_units": inside.storages,
+                                                  "items": inside.items})) }}
                 {% endif %}
             </div>
         </div>
@@ -182,15 +190,10 @@
                             <button type="submit" class="btn btn-primary btn-full">Save Room</button>
                         </form>
                     </details>
-                    <details class="inline-form">
-                        <summary class="btn btn-small btn-text btn-danger-text">Retire</summary>
-                        <form method="POST" action="{{ url_for('buildings.retire_room', room_id=room.id) }}" class="inline-form-body">
-                            <input type="hidden" name="building_id" value="{{ building.id }}" />
-                            <p class="confirm-text">Retire {{ room.name }}? It disappears from lists, counts and plans, but its history is kept.</p>
-                            <p class="form-hint">Retire its storage units first.</p>
-                            <button type="submit" class="btn btn-danger btn-full">Yes, retire this room</button>
-                        </form>
-                    </details>
+                    {{ retire_button(url_for('buildings.retire_room', room_id=room.id), room.name,
+                                     describe_inside({"storage_units": room.storages|length,
+                                                      "items": room.storages|sum(attribute="item_count")}),
+                                     hidden={"building_id": building.id}) }}
                     {% endif %}
                 </div>
             </div>

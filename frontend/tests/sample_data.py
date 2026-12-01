@@ -62,11 +62,12 @@ ITEMS = [
 ]
 
 
-def item_detail(item_id=1, status="In Storage", role="owner", expired=False):
+def item_detail(item_id=1, status="In Storage", role="owner", expired=False, retired=None):
     return {
         "id": item_id, "name": f"Nail Gun #{item_id}", "type": "Nail Gun", "item_type_id": 1,
         "status": status, "building": "Hays", "room": "Tool Room", "storage": "Locker",
         "storage_id": None if status == "In Transit" else 1, "date_added": "2024-01-02",
+        "retired": retired,
         "role": role, "expired": expired, "days_over": 30 if expired else None,
         "movement_history": [
             {"date": "2024-01-02", "from": "—", "to": "Hays / Tool Room / Locker",
@@ -166,4 +167,6 @@ def default_returns():
                          "city": "Hays", "state": "Kansas", "retired": None},
         "add_room": {"room_id": 4, "building_id": 1, "location": "Garage", "retired": None},
         "add_storage": {"storage_id": 5, "room_id": 1, "storage_type": "Bin", "retired": None},
+        "retire_business": {"business_id": 1, "name": "Prairie Roofing", "retired": "2026-12-01"},
+        "restore_business": {"business_id": 1, "name": "Prairie Roofing", "retired": None},
     }

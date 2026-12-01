@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify
 from app.Validation_Helper import ValidationError, parse_body, query_flag, require_query_int
 from app.access import AccessError, require_record_role
-from app.retire_helper import require_not_retired, retire_record
+from app.retire_helper import require_not_retired, retire_record, restore_record
 from app.repositories import item_repository, item_type_repository
 
 item_bp = Blueprint("item_bp", __name__)
@@ -145,3 +145,9 @@ def delete_item(item_id):
 @item_bp.route("/items/<int:item_id>/retire", methods=["POST"])
 def retire_item(item_id):
     return retire_record("item", item_id, item_repository)
+
+
+@item_bp.route("/items/<int:item_id>/restore", methods=["POST"])
+def restore_item(item_id):
+    """Undo a retire (REQ-26). Body: user_id."""
+    return restore_record("item", item_id, item_repository)

@@ -31,6 +31,7 @@ _TYPES = {
     int: (_is_whole_number, "a whole number"),
     float: (_is_number, "a number"),
     str: (_is_text, "text"),
+    bool: (lambda value: isinstance(value, bool), "true or false"),
 }
 
 

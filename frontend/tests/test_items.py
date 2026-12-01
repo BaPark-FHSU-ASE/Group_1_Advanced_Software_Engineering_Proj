@@ -108,6 +108,23 @@ def test_owner_sees_edit_and_retire(client, api):
     assert "Save Item" in text and "Yes, retire this item" in text
 
 
+def test_retired_item_is_read_only_but_keeps_history(client, api):
+    # REQ-26: a retired item still opens so its history can be read.
+    api.returns["get_item_detail"] = sample_data.item_detail(retired="2026-12-01")
+    text = page_text(client.get("/items/1"))
+    assert "Retired on 2026-12-01" in text
+    assert "Hays / Tool Room / Locker" in text  # history still shown
+    assert "Change Status" not in text and "Save Item" not in text
+    assert "Yes, retire this item" not in text
+
+
+def test_retired_in_transit_item_does_not_offer_destinations(client, api):
+    api.returns["get_item_detail"] = sample_data.item_detail(status="In Transit", retired="2026-12-01")
+    text = page_text(client.get("/items/1"))
+    assert "Arrived at" not in text
+    assert api.called("get_storage_choices") == []
+
+
 def test_employee_can_change_status_but_not_edit(employee, api):
     api.returns["get_item_detail"] = sample_data.item_detail(role="employee")
     text = page_text(employee.get("/items/1"))

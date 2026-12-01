@@ -18,7 +18,8 @@ and in `api_client.py` in the same PR.
 - 400 bad input, 403 wrong role, 404 not found *or not yours* (never tell
   the two apart, NF-REQ-12), 409 conflict (still has things inside, email
   taken, infeasible plan).
-- Lists and reports leave out anything retired.
+- Lists and reports leave out anything retired. The exception is history:
+  a retired item's detail page and its movement rows stay readable (REQ-26).
 - "Member" means any row in `business_member` (owner or employee). Every
   read below returns only what the user is a member of.
 
@@ -80,11 +81,13 @@ marked *added*.
 
 ```
 {id, name, type, item_type_id*, status, building, room, storage,
- storage_id, date_added, role*, expired*, days_over*,
+ storage_id, date_added, retired*, role*, expired*, days_over*,
  movement_history: [{date, from, to, status_change}]}
 ```
 
-`days_over` is null unless `expired`.
+`days_over` is null unless `expired`. `retired` is the date the item was
+retired (`YYYY-MM-DD`), or null. A retired item still opens so its history
+can be read; the page shows it read-only.
 
 ### `GET /reports/compliance`
 
@@ -125,6 +128,18 @@ Every non-retired storage unit the user can put items in.
 
 Retire answers 409 with a sentence like `Can't retire this room: 2 storage
 units and 21 items still inside`, which the page shows as-is.
+
+Send `"cascade": true` with a retire to retire everything inside it too, in
+one transaction (the Retire popup does this when something is inside).
+The response adds `retired_inside`, e.g. `{"storage_units": 2, "items": 21}`
+(`{}` when it was empty). Everything in that batch gets the same timestamp,
+so restoring the record brings back exactly that batch; anything retired on
+its own stays retired.
+
+**Restore (undo a retire, REQ-26):** `POST /<businesses|buildings|rooms|storages|items>/<id>/restore`
+with `user_id`. Owner only. Clears `retired` and returns the record. 409
+`That room isn't retired`, or `Can't restore this room: its building is
+retired. Restore the building first.` The toast's Undo button calls these.
 
 ## Items
 
@@ -186,11 +201,12 @@ user has two buildings in that city.
 (dates are `YYYY-MM-DD`, inclusive) and `q` (matches the item name).
 
 ```
-[{movement_id, date, item_id, item_name, item_type, building, from, to, status_change}]
+[{movement_id, date, item_id, item_name, item_type, item_retired, building, from, to, status_change}]
 ```
 
 Newest first. `from`, `to` and `status_change` use the same text as an
-item's movement history.
+item's movement history. Retired items' movements are included, with
+`item_retired` true (REQ-26).
 
 `GET /movements/export?user_id=&...` takes the same filters and returns
 `text/csv` with a header row and the same columns.

@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify
 from app.Validation_Helper import parse_body, query_flag, require_query_int
 from app.access import require_record_role
-from app.retire_helper import require_not_retired, retire_record
+from app.retire_helper import require_not_retired, retire_record, restore_record
 from app.repositories import storage_repository
 
 storage_bp = Blueprint("storage_bp", __name__)
@@ -64,3 +64,9 @@ def delete_storage(storage_id):
 @storage_bp.route("/storages/<int:storage_id>/retire", methods=["POST"])
 def retire_storage(storage_id):
     return retire_record("storage", storage_id, storage_repository)
+
+
+@storage_bp.route("/storages/<int:storage_id>/restore", methods=["POST"])
+def restore_storage(storage_id):
+    """Undo a retire (REQ-26). Body: user_id."""
+    return restore_record("storage", storage_id, storage_repository)

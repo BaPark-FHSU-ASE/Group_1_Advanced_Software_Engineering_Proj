@@ -5,7 +5,8 @@ class ItemMovement:
    #One line of an item's history: 
 
     def __init__(self, item_movement_id, moved_at, from_status, to_status,
-                 item_id, item_name, item_type, building, from_place, to_place):
+                 item_id, item_name, item_type, building, from_place, to_place,
+                 item_retired=None):
         self.item_movement_id = item_movement_id
         self.moved_at = moved_at
         self.from_status = from_status
@@ -16,6 +17,7 @@ class ItemMovement:
         self.building = building
         self.from_place = from_place
         self.to_place = to_place
+        self.item_retired = item_retired
 
     @classmethod
     def from_row(cls, row):
@@ -30,6 +32,7 @@ class ItemMovement:
             building=row["building"],
             from_place=row["from_place"],
             to_place=row["to_place"],
+            item_retired=row["item_retired"] if "item_retired" in row.keys() else None,
         )
 
     def to_dict(self):
@@ -40,6 +43,8 @@ class ItemMovement:
             "item_id": self.item_id,
             "item_name": self.item_name,
             "item_type": self.item_type,
+            # True once the item is retired; its history is still listed (REQ-26).
+            "item_retired": self.item_retired is not None,
             "building": self.building or NO_PLACE,
             "from": self.from_place or NO_PLACE,
             "to": self.to_place or NO_PLACE,

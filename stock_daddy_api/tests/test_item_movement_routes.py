@@ -11,7 +11,7 @@ from tests.route_helpers import *  # noqa: F403  (DALE, JESS, load_app, run_sql,
 
 app = load_app("stock_daddy_api_main_item_movement_routes")
 
-COLUMNS = {"movement_id", "date", "item_id", "item_name", "item_type", "building", "from", "to", "status_change"}
+COLUMNS = {"movement_id", "date", "item_id", "item_name", "item_type", "item_retired", "building", "from", "to", "status_change"}
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def test_members_see_every_movement_newest_first_in_the_contract_shape(client):
     by_id = {row["movement_id"]: row for row in _rows(client)}
     assert by_id[93] == {
         "movement_id": 93, "date": "2026-11-03", "item_id": 92, "item_name": "Air Compressor #99",
-        "item_type": "Air Compressor", "building": "Salina",
+        "item_type": "Air Compressor", "item_retired": False, "building": "Salina",
         "from": "Salina / Salina North main storage / Locker", "to": "—", "status_change": None,
     }
     assert by_id[94]["status_change"] == "In Storage → In Use"
@@ -127,13 +127,15 @@ def test_a_status_change_is_filed_under_the_building_the_item_was_in_at_the_time
         "In Storage → In Use", "Abilene", "—", "—")
 
 
-def test_a_retired_items_movements_are_left_out(client):
+def test_a_retired_items_movements_are_kept(client):
+    # Retiring keeps an item's history (REQ-26).
     before = len(_rows(client))
-    own = len(_rows(client, item_id=1))
-    assert own >= 1
+    own = _rows(client, item_id=1)
+    assert own and not any(m["item_retired"] for m in own)
     retire(client, "items", 1)
-    assert len(_rows(client)) == before - own
-    assert _rows(client, item_id=1) == []
+    assert len(_rows(client)) == before
+    after = _rows(client, item_id=1)
+    assert len(after) == len(own) and all(m["item_retired"] for m in after)
 
 
 

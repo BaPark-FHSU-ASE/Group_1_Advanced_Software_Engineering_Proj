@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import status_badge, expired_badge %}
+{% from "_macros.html" import status_badge, expired_badge, retire_button %}
 {% block title %}Stock Daddy – {{ storage.type }}{% endblock %}
 
 {# One storage unit and what's in it (UI-REQ-2). #}
@@ -32,15 +32,9 @@
                         <button type="submit" class="btn btn-primary btn-full">Save Storage Unit</button>
                     </form>
                 </details>
-                <details class="inline-form">
-                    <summary class="btn btn-small btn-text btn-danger-text">Retire</summary>
-                    <form method="POST" action="{{ url_for('buildings.retire_storage', storage_id=storage.id) }}" class="inline-form-body">
-                        <input type="hidden" name="building_id" value="{{ storage.building.id }}" />
-                        <p class="confirm-text">Retire this storage unit? It disappears from lists, counts and plans, but its history is kept.</p>
-                        <p class="form-hint">Move or retire its items first.</p>
-                        <button type="submit" class="btn btn-danger btn-full">Yes, retire this storage unit</button>
-                    </form>
-                </details>
+                {{ retire_button(url_for('buildings.retire_storage', storage_id=storage.id), "this storage unit",
+                                 describe_inside({"items": storage["items"]|length}),
+                                 hidden={"building_id": storage.building.id}) }}
                 {% endif %}
             </div>
         </div>

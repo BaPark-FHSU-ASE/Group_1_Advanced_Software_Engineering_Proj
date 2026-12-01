@@ -1,5 +1,31 @@
+{#- Success and error messages as toasts (bottom right; top on phones).
+    main.js slides them in, closes them after a few seconds, and pauses the
+    timer while hovered. Without JavaScript they still show, just without
+    the timer. The newest success can carry an Undo button (offer_undo in
+    helpers.py), which POSTs back to the route that reverses the action. -#}
 {% with messages = get_flashed_messages(with_categories=true) %}
+{% set undo = pop_undo() %}
+{% if messages %}
+<div class="toast-region" aria-live="polite">
     {% for category, message in messages %}
-    <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% set has_undo = undo and loop.last and category == "success" %}
+    <div class="toast toast-{{ category }}"
+         role="{{ 'alert' if category == 'error' else 'status' }}"
+         data-timeout="{{ 9000 if has_undo else (8000 if category == 'error' else 4500) }}">
+        <span class="toast-icon" aria-hidden="true">{{ "!" if category == "error" else "✓" }}</span>
+        <span class="toast-message">{{ message }}</span>
+        {% if has_undo %}
+        <form method="POST" action="{{ undo.action }}" class="toast-undo">
+            {% for name, value in undo.fields.items() %}
+            <input type="hidden" name="{{ name }}" value="{{ value }}" />
+            {% endfor %}
+            <button type="submit" class="toast-action">{{ undo.label }}</button>
+        </form>
+        {% endif %}
+        <button type="button" class="toast-close" aria-label="Dismiss">×</button>
+        <span class="toast-timer" aria-hidden="true"></span>
+    </div>
     {% endfor %}
+</div>
+{% endif %}
 {% endwith %}

@@ -3,7 +3,8 @@
 from flask import Blueprint, flash, redirect, render_template, url_for
 
 import api_client
-from helpers import current_user_id, form_text, login_required, remember_roles
+from helpers import (current_user_id, form_text, login_required, offer_undo, remember_roles,
+                     retired_message, wants_cascade)
 
 bp = Blueprint("dashboard", __name__)
 
@@ -38,8 +39,17 @@ def rename_business(business_id):
 @bp.route("/businesses/<int:business_id>/retire", methods=["POST"])
 @login_required
 def retire_business(business_id):
-    business = api_client.retire_business(current_user_id(), business_id)
-    flash(f'Retired "{business["name"]}".', "success")
+    business = api_client.retire_business(current_user_id(), business_id, wants_cascade())
+    flash(retired_message(f'"{business["name"]}"', business), "success")
+    offer_undo("dashboard.restore_business", business_id=business_id)
+    return redirect(url_for("dashboard.dashboard"))
+
+
+@bp.route("/businesses/<int:business_id>/restore", methods=["POST"])
+@login_required
+def restore_business(business_id):
+    business = api_client.restore_business(current_user_id(), business_id)
+    flash(f'Restored "{business["name"]}".', "success")
     return redirect(url_for("dashboard.dashboard"))
 
 

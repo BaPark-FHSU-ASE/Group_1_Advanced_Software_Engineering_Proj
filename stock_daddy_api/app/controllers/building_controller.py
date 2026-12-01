@@ -1,7 +1,7 @@
 ﻿from flask import Blueprint, jsonify
 from app.Validation_Helper import parse_body, query_flag, require_query_int
 from app.access import require_record_role, require_role
-from app.retire_helper import require_not_retired, retire_record
+from app.retire_helper import require_not_retired, retire_record, restore_record
 from app.repositories import building_repository
 
 building_bp = Blueprint("building_bp", __name__)
@@ -71,3 +71,9 @@ def delete_building(building_id):
 @building_bp.route("/buildings/<int:building_id>/retire", methods=["POST"])
 def retire_building(building_id):
     return retire_record("building", building_id, building_repository)
+
+
+@building_bp.route("/buildings/<int:building_id>/restore", methods=["POST"])
+def restore_building(building_id):
+    """Undo a retire (REQ-26). Body: user_id."""
+    return restore_record("building", building_id, building_repository)

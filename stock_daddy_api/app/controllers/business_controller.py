@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify
 from app.Validation_Helper import parse_body, query_flag, require_query_int
 from app.access import require_role
-from app.retire_helper import retire_record
+from app.retire_helper import retire_record, restore_record
 from app.repositories import business_repository
 
 business_bp = Blueprint("business_bp", __name__)
@@ -58,3 +58,9 @@ def delete_business(business_id):
 @business_bp.route("/businesses/<int:business_id>/retire", methods=["POST"])
 def retire_business(business_id):
     return retire_record("business", business_id, business_repository)
+
+
+@business_bp.route("/businesses/<int:business_id>/restore", methods=["POST"])
+def restore_business(business_id):
+    """Undo a retire (REQ-26). Body: user_id."""
+    return restore_record("business", business_id, business_repository)

@@ -13,7 +13,7 @@
             </div>
             {% if can_run is not defined or can_run %}
             <form method="POST" action="{{ url_for('redistribute.redistribute') }}">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary" data-busy-text="Running optimizer…">
                     ▶ {% if plan.generated %}Run Again{% else %}Run Optimizer{% endif %}
                 </button>
             </form>

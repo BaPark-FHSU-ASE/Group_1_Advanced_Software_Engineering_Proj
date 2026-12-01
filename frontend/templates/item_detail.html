@@ -11,9 +11,9 @@
             <div>
                 <div class="breadcrumb"><a href="{{ url_for('items.items') }}">Items</a> / {{ item.name }}</div>
                 <h2>{{ item.name }}</h2>
-                <p>{{ item.type }} {{ expired_badge(item) }}</p>
+                <p>{{ item.type }} {% if item.retired %}<span class="badge badge-retired">Retired</span>{% else %}{{ expired_badge(item) }}{% endif %}</p>
             </div>
-            {% if is_item_owner %}
+            {% if is_item_owner and not item.retired %}
             <div class="card-actions">
                 {% if item.storage_id %}
                 <details class="inline-form">
@@ -49,6 +49,11 @@
 
         {% include "_flashes.html" %}
 
+        {% if item.retired %}
+        <div class="alert alert-retired">
+            Retired on {{ item.retired }}. It's left out of lists, counts and plans, but its history below is kept (REQ-26).
+        </div>
+        {% else %}
         <!-- Status change (REQ-11). Up top and full width on phones so it
              can be used one-handed out in the field. -->
         <div class="card">
@@ -80,6 +85,8 @@
                 </div>
             </form>
         </div>
+
+        {% endif %}
 
         <!-- Item details -->
         <div class="card">

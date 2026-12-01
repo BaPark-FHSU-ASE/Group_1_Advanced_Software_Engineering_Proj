@@ -154,8 +154,16 @@ def rename_business(user_id, business_id, name):
     return _put(f"/businesses/{business_id}", user_id, name=name)
 
 
-def retire_business(user_id, business_id):
+def retire_business(user_id, business_id, cascade=False):
+    """cascade=True also retires everything inside it (Undo restores it all)."""
+    if cascade:
+        return _post(f"/businesses/{business_id}/retire", user_id, cascade=True)
     return _post(f"/businesses/{business_id}/retire", user_id)
+
+
+def restore_business(user_id, business_id):
+    """Undo a retire (owner only)."""
+    return _post(f"/businesses/{business_id}/restore", user_id)
 
 
 # --- Buildings ---------------------------------------------------------------
@@ -170,8 +178,16 @@ def update_building(user_id, building_id, business_id, street_address, city, sta
                 street_address=street_address, city=city, state=state)
 
 
-def retire_building(user_id, building_id):
+def retire_building(user_id, building_id, cascade=False):
+    """cascade=True also retires everything inside it (Undo restores it all)."""
+    if cascade:
+        return _post(f"/buildings/{building_id}/retire", user_id, cascade=True)
     return _post(f"/buildings/{building_id}/retire", user_id)
+
+
+def restore_building(user_id, building_id):
+    """Undo a retire (owner only)."""
+    return _post(f"/buildings/{building_id}/restore", user_id)
 
 
 # --- Rooms -------------------------------------------------------------------
@@ -184,8 +200,16 @@ def update_room(user_id, room_id, building_id, name):
     return _put(f"/rooms/{room_id}", user_id, building_id=building_id, location=name)
 
 
-def retire_room(user_id, room_id):
+def retire_room(user_id, room_id, cascade=False):
+    """cascade=True also retires everything inside it (Undo restores it all)."""
+    if cascade:
+        return _post(f"/rooms/{room_id}/retire", user_id, cascade=True)
     return _post(f"/rooms/{room_id}/retire", user_id)
+
+
+def restore_room(user_id, room_id):
+    """Undo a retire (owner only)."""
+    return _post(f"/rooms/{room_id}/restore", user_id)
 
 
 # --- Storage units -----------------------------------------------------------
@@ -199,8 +223,16 @@ def update_storage(user_id, storage_id, room_id, storage_type):
                 storage_type=storage_type)
 
 
-def retire_storage(user_id, storage_id):
+def retire_storage(user_id, storage_id, cascade=False):
+    """cascade=True also retires everything inside it (Undo restores it all)."""
+    if cascade:
+        return _post(f"/storages/{storage_id}/retire", user_id, cascade=True)
     return _post(f"/storages/{storage_id}/retire", user_id)
+
+
+def restore_storage(user_id, storage_id):
+    """Undo a retire (owner only)."""
+    return _post(f"/storages/{storage_id}/restore", user_id)
 
 
 # --- Items -------------------------------------------------------------------
@@ -230,6 +262,11 @@ def update_item(user_id, item_id, item_type_id, storage_id, item_status, name):
 
 def retire_item(user_id, item_id):
     return _post(f"/items/{item_id}/retire", user_id)
+
+
+def restore_item(user_id, item_id):
+    """Undo a retire (owner only)."""
+    return _post(f"/items/{item_id}/restore", user_id)
 
 
 # --- Item types (REQ-9) ------------------------------------------------------

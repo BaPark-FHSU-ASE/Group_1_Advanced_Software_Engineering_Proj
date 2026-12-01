@@ -21,8 +21,11 @@ def test_someone_elses_building_goes_to_dashboard(client, api):
 
 def test_owner_sees_edit_retire_and_add_controls(client, api):
     text = page_text(client.get("/building/1"))
-    for control in ["+ Add Room", "Save Building", "Yes, retire this building",
-                    "+ Storage Unit", "Yes, retire this room", "Set Target"]:
+    # The building and its room both have things inside, so Retire offers to
+    # take everything inside with it.
+    for control in ["+ Add Room", "Save Building", "Retire it and everything inside",
+                    "1 room, 2 storage units and 3 items", "2 storage units and 3 items",
+                    "+ Storage Unit", "Set Target"]:
         assert control in text, control
 
 
@@ -57,7 +60,7 @@ def test_edit_building(client, api):
 
 def test_retire_building_goes_to_dashboard(client, api):
     resp = client.post("/building/1/retire")
-    assert api.called("retire_building") == [(1, 1)]
+    assert api.called("retire_building") == [(1, 1, False)]
     assert resp.location.endswith("/dashboard")
 
 
@@ -90,7 +93,7 @@ def test_rename_room(client, api):
 
 def test_retire_room(client, api):
     resp = client.post("/rooms/1/retire", data={"building_id": "1"})
-    assert api.called("retire_room") == [(1, 1)]
+    assert api.called("retire_room") == [(1, 1, False)]
     assert resp.location.endswith("/building/1")
 
 
@@ -108,7 +111,8 @@ def test_storage_page_lists_items(client, api):
     assert api.called("get_storage_report") == [(1, 1)]
     assert "Nail Gun #1" in text and "Ladder #1" in text
     assert "Past service life" in text  # REQ-23 flag on Nail Gun #1
-    assert "+ Add Items Here" in text and "Yes, retire this storage unit" in text
+    assert "+ Add Items Here" in text and "Retire it and everything inside" in text
+    assert "2 items" in text
 
 
 def test_storage_page_hides_owner_controls_from_employee(employee, api):
@@ -126,5 +130,5 @@ def test_edit_storage(client, api):
 
 def test_retire_storage(client, api):
     resp = client.post("/storage/1/retire", data={"building_id": "1"})
-    assert api.called("retire_storage") == [(1, 1)]
+    assert api.called("retire_storage") == [(1, 1, False)]
     assert resp.location.endswith("/building/1")

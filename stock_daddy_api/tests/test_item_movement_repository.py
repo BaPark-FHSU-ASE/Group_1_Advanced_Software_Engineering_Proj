@@ -29,10 +29,13 @@ def test_search_returns_every_visible_movement_newest_first(fresh_db):
     assert movements.search(999999) == []
 
 
-def test_search_leaves_out_retired_items(fresh_db):
+def test_search_keeps_retired_items_history(fresh_db):
+    # Retiring keeps an item's history (REQ-26), so its movements stay listed.
+    before = len(movements.search(1))
     run_sql(fresh_db, "UPDATE item SET retired = CURRENT_TIMESTAMP WHERE item_id = 92")
-    assert 92 not in {m.item_id for m in movements.search(1)}
-    assert len(movements.search(1)) == 93
+    found = movements.search(1)
+    assert len(found) == before
+    assert all(m.item_retired is not None for m in found if m.item_id == 92)
 
 
 def test_search_fills_in_the_places_and_the_building(fresh_db):
@@ -72,7 +75,7 @@ def test_to_dict_uses_the_history_wording():
                         "Hays", "Hays / Tool Room / Locker", None)
     assert full.to_dict() == {
         "movement_id": 7, "date": "2026-11-02", "item_id": 2, "item_name": "Nail Gun #2", "item_type": "Nail Gun",
-        "building": "Hays", "from": "Hays / Tool Room / Locker", "to": "—", "status_change": "In Storage → In Transit",
+        "item_retired": False, "building": "Hays", "from": "Hays / Tool Room / Locker", "to": "—", "status_change": "In Storage → In Transit",
     }
     plain = ItemMovement(1, None, None, None, 1, None, "Hard Hat", None, None, None).to_dict()
     assert (plain["date"], plain["building"], plain["from"], plain["to"], plain["status_change"]) == ("—", "—", "—", "—", None)

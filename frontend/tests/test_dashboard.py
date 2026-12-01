@@ -24,7 +24,8 @@ def test_building_cards_have_summary_counts(client, api):
 
 def test_owner_sees_owner_buttons(client, api):
     html = _html(client)
-    assert "+ Building" in html and "Rename" in html and "Yes, retire this business" in html
+    assert "+ Building" in html and "Rename" in html and "Retire it and everything inside" in html
+    assert "2 buildings, 1 room, 2 storage units and 3 items" in html
 
 
 def test_employee_sees_no_owner_buttons(employee, api):
@@ -73,7 +74,7 @@ def test_rename_business(client, api):
 def test_retire_business(client, api):
     api.returns["retire_business"] = {"business_id": 1, "name": "Prairie Roofing"}
     resp = client.post("/businesses/1/retire", follow_redirects=True)
-    assert api.called("retire_business") == [(1, 1)]
+    assert api.called("retire_business") == [(1, 1, False)]
     assert 'Retired "Prairie Roofing".' in page_text(resp)
 
 

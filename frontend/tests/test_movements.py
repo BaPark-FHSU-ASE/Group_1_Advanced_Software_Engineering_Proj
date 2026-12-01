@@ -10,6 +10,14 @@ def test_search_page_lists_movements(client, api):
     assert "In Storage → In Transit" in text and "Hays / Tool Room / Locker" in text
 
 
+def test_retired_items_are_labelled_in_history(client, api):
+    api.returns["search_movements"] = [
+        {**row, "item_retired": i == 0} for i, row in enumerate(api.returns["search_movements"])
+    ]
+    html = client.get("/movements").get_data(as_text=True)
+    assert html.count('badge-retired') == 1
+
+
 def test_filters_are_passed_and_blanks_dropped(client, api):
     client.get("/movements?q=gun&item_type_id=1&building_id=&status=In+Use"
                "&date_from=2026-11-01&date_to=")

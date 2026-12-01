@@ -24,7 +24,7 @@ _STORAGE_AT_THE_TIME = (
 
 _SELECT = (
     "SELECT m.item_movement_id, m.moved_at, m.from_status, m.to_status, "
-    "i.item_id, i.item_name, it.name AS item_type, "
+    "i.item_id, i.item_name, it.name AS item_type, i.retired AS item_retired, "
     "COALESCE(tb.city, fb.city, ab.city) AS building, "
     "(fb.city || ' / ' || fr.location || ' / ' || fs.storage_type) AS from_place, "
     "(tb.city || ' / ' || tr.location || ' / ' || ts.storage_type) AS to_place "
@@ -55,8 +55,8 @@ def search(user_id, item_id=None, item_type_id=None, building_id=None, status=No
            date_from=None, date_to=None, q=None):
     sql = (
         _SELECT
-        + "WHERE i.retired IS NULL "
-        + f"AND (i.storage_id IN ({_MY_STORAGE_UNITS}) "
+        # Retired items stay in: retiring keeps an item's history (REQ-26).
+        + f"WHERE (i.storage_id IN ({_MY_STORAGE_UNITS}) "
         + f"OR (i.storage_id IS NULL AND ({_LAST_KNOWN_STORAGE}) IN ({_MY_STORAGE_UNITS}))) "
     )
     params = [user_id, user_id]

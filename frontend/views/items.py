@@ -3,7 +3,7 @@
 from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 
 import api_client
-from helpers import current_user_id, form_int, form_text, login_required
+from helpers import current_user_id, form_int, form_text, login_required, offer_undo
 
 bp = Blueprint("items", __name__)
 
@@ -62,7 +62,8 @@ def item_detail(item_id):
     is_item_owner = item.get("role") == "owner"
     # An In Transit item needs somewhere to arrive, so offer the user's
     # storage units alongside the status buttons.
-    storages = api_client.get_storage_choices(user_id) if item["status"] == "In Transit" else []
+    storages = (api_client.get_storage_choices(user_id)
+                if item["status"] == "In Transit" and not item.get("retired") else [])
     return render_template(
         "item_detail.html",
         item=item,
@@ -78,11 +79,17 @@ def item_detail(item_id):
 def item_status(item_id):
     """Change status (REQ-11). The API writes the item and its movement
     record in one transaction (REQ-12), so history can't be skipped."""
+    user_id = current_user_id()
     new_status = request.form.get("status", "")
-    changed = api_client.change_item_status(current_user_id(), item_id, new_status,
+    before = api_client.get_item_detail(user_id, item_id)
+    changed = api_client.change_item_status(user_id, item_id, new_status,
                                             form_int("storage_id"))
     if changed:
         flash(f"Marked as {new_status}.", "success")
+        # Undo sets the old status back through the same endpoint, so it's
+        # logged as one more movement; history is never rewritten (NF-REQ-5).
+        offer_undo("items.item_status", item_id=item_id,
+                   fields={"status": before["status"], "storage_id": before["storage_id"]})
     return redirect(url_for("items.item_detail", item_id=item_id))
 
 
@@ -104,7 +111,16 @@ def edit_item(item_id):
 def retire_item(item_id):
     api_client.retire_item(current_user_id(), item_id)
     flash("Retired the item. Its history is kept.", "success")
+    offer_undo("items.restore_item", item_id=item_id)
     return redirect(url_for("items.items"))
+
+
+@bp.route("/items/<int:item_id>/restore", methods=["POST"])
+@login_required
+def restore_item(item_id):
+    api_client.restore_item(current_user_id(), item_id)
+    flash("Restored the item.", "success")
+    return redirect(url_for("items.item_detail", item_id=item_id))
 
 
 # --- Movement history search and export (REQ-13) ----------------------------

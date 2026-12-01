@@ -54,6 +54,48 @@ def form_text(name):
     return request.form.get(name, "").strip()
 
 
+_INSIDE_WORDS = [
+    ("buildings", "building", "buildings"),
+    ("rooms", "room", "rooms"),
+    ("storage_units", "storage unit", "storage units"),
+    ("items", "item", "items"),
+]
+
+
+def describe_inside(counts):
+    """{"rooms": 2, "items": 1} -> "2 rooms and 1 item". Empty -> ""."""
+    parts = []
+    for key, one, many in _INSIDE_WORDS:
+        n = (counts or {}).get(key, 0)
+        if n:
+            parts.append(f"{n} {one if n == 1 else many}")
+    if len(parts) > 1:
+        return ", ".join(parts[:-1]) + " and " + parts[-1]
+    return "".join(parts)
+
+
+def wants_cascade():
+    """True when the Retire form's "everything inside" button was used."""
+    return request.form.get("cascade") == "1"
+
+
+def retired_message(thing, result):
+    """ "Retired the room." or "Retired the room and the 2 storage units and
+    21 items inside it." from the API's retired_inside counts."""
+    inside = describe_inside(result.get("retired_inside") if result else None)
+    return f"Retired {thing} and the {inside} inside it." if inside else f"Retired {thing}."
+
+
+def offer_undo(endpoint, fields=None, label="Undo", **values):
+    """Put an Undo button on the next toast. Clicking it POSTs `fields` to
+    url_for(endpoint, **values). Read once, like a flash message."""
+    session["_undo"] = {
+        "action": url_for(endpoint, **values),
+        "fields": {k: v for k, v in (fields or {}).items() if v is not None},
+        "label": label,
+    }
+
+
 def back(fallback_endpoint="dashboard.dashboard", **values):
     """Redirect to the page the form was on, or a fallback.
 
@@ -95,4 +137,6 @@ def register_api_error_handlers(app):
 
     @app.context_processor
     def inject_user():
-        return {"user": session.get("user"), "is_owner": is_owner()}
+        return {"user": session.get("user"), "is_owner": is_owner(),
+                "pop_undo": lambda: session.pop("_undo", None),
+                "describe_inside": describe_inside}

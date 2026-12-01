@@ -5,7 +5,8 @@ unit's own page (UI-REQ-2)."""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 import api_client
-from helpers import current_user_id, form_int, form_text, login_required
+from helpers import (current_user_id, form_int, form_text, login_required, offer_undo,
+                     retired_message, wants_cascade)
 
 bp = Blueprint("buildings", __name__)
 
@@ -46,9 +47,18 @@ def edit_building(building_id):
 @bp.route("/building/<int:building_id>/retire", methods=["POST"])
 @login_required
 def retire_building(building_id):
-    api_client.retire_building(current_user_id(), building_id)
-    flash("Retired the building.", "success")
+    result = api_client.retire_building(current_user_id(), building_id, wants_cascade())
+    flash(retired_message("the building", result), "success")
+    offer_undo("buildings.restore_building", building_id=building_id)
     return redirect(url_for("dashboard.dashboard"))
+
+
+@bp.route("/building/<int:building_id>/restore", methods=["POST"])
+@login_required
+def restore_building(building_id):
+    api_client.restore_building(current_user_id(), building_id)
+    flash("Restored the building.", "success")
+    return _to_building(building_id)
 
 
 @bp.route("/building/<int:building_id>/targets", methods=["POST"])
@@ -93,8 +103,18 @@ def edit_room(room_id):
 @bp.route("/rooms/<int:room_id>/retire", methods=["POST"])
 @login_required
 def retire_room(room_id):
-    api_client.retire_room(current_user_id(), room_id)
-    flash("Retired the room.", "success")
+    result = api_client.retire_room(current_user_id(), room_id, wants_cascade())
+    flash(retired_message("the room", result), "success")
+    offer_undo("buildings.restore_room", room_id=room_id,
+               fields={"building_id": form_int("building_id")})
+    return _to_building(form_int("building_id"))
+
+
+@bp.route("/rooms/<int:room_id>/restore", methods=["POST"])
+@login_required
+def restore_room(room_id):
+    api_client.restore_room(current_user_id(), room_id)
+    flash("Restored the room.", "success")
     return _to_building(form_int("building_id"))
 
 
@@ -128,6 +148,16 @@ def edit_storage(storage_id):
 @bp.route("/storage/<int:storage_id>/retire", methods=["POST"])
 @login_required
 def retire_storage(storage_id):
-    api_client.retire_storage(current_user_id(), storage_id)
-    flash("Retired the storage unit.", "success")
+    result = api_client.retire_storage(current_user_id(), storage_id, wants_cascade())
+    flash(retired_message("the storage unit", result), "success")
+    offer_undo("buildings.restore_storage", storage_id=storage_id,
+               fields={"building_id": form_int("building_id")})
     return _to_building(form_int("building_id"))
+
+
+@bp.route("/storage/<int:storage_id>/restore", methods=["POST"])
+@login_required
+def restore_storage(storage_id):
+    api_client.restore_storage(current_user_id(), storage_id)
+    flash("Restored the storage unit.", "success")
+    return redirect(url_for("buildings.storage", storage_id=storage_id))

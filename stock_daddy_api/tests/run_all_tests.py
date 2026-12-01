@@ -57,6 +57,16 @@ TEST_FILES = [
      "tests/test_item_routes.py",
      "tests/test_item_type_routes.py",
      "tests/test_owner_routes.py",
+     "tests/test_plan_routes.py",
+     "tests/test_report_repository.py",
+     "tests/test_report_routes.py",
+     "tests/test_page_report_routes.py",
+     "tests/test_restore_routes.py",
+     "tests/test_cascade_retire_routes.py",
+     "tests/test_building_route_repository.py",
+     "tests/test_building_route_routes.py",
+     "tests/test_item_movement_repository.py",
+     "tests/test_item_movement_routes.py",
 ]
 
 if __name__ == "__main__":

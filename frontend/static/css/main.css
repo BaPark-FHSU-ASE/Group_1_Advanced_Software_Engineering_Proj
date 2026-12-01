@@ -541,6 +541,17 @@ a:hover { text-decoration: underline; }
 .btn-danger-text:hover { color: #7a271a; }
 .confirm-text { margin: 0 0 .75rem; font-size: .9rem; }
 .badge-expired { background: #fdecea; color: #b42318; border: 1px solid #f5c2c0; }
+.retire-inside {
+    margin: 6px 0 4px;
+    padding: 8px 10px;
+    background: var(--shortage-bg);
+    color: var(--shortage-text);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.badge-retired { background: #f2f4f7; color: #475467; border: 1px solid #d0d5dd; }
+.alert-retired { background: #f2f4f7; border: 1px solid #d0d5dd; color: #475467; }
 .role-tag { font-size: .75rem; color: #667085; margin-left: .5rem; text-transform: capitalize; }
 .filter-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; padding: 1rem 1.25rem; }
 .filter-form .form-group { margin: 0; min-width: 140px; }
@@ -554,3 +565,209 @@ a:hover { text-decoration: underline; }
 .storage-tile.empty { background: #f2f4f7; color: #667085; }
 .storage-tile-count { display: block; font-size: 1.1rem; font-weight: 700; }
 .view-toggle { display: inline-flex; gap: .25rem; }
+
+/* ============================================================
+   Toasts and motion
+   Kept short (150–300ms) so the app feels responsive, not slow.
+   Everything is switched off for people who ask their OS for
+   reduced motion (bottom of this section).
+   ============================================================ */
+
+:root {
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --fast: 150ms;
+    --medium: 240ms;
+}
+
+/* ── Toasts ─────────────────────────────────────────────────── */
+
+.toast-region {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.toast {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 12px 14px 14px;
+    background: var(--sidebar-bg);
+    color: #f1f5f9;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+    font-size: 13px;
+    overflow: hidden;
+    pointer-events: auto;
+    animation: toast-in var(--medium) var(--ease-out) both;
+}
+
+.toast.is-leaving { animation: toast-out 200ms ease-in forwards; }
+
+.toast-icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+.toast-success .toast-icon { background: #10b981; color: #fff; }
+.toast-error   .toast-icon { background: var(--danger); color: #fff; }
+
+.toast-message { flex: 1; line-height: 1.4; }
+
+.toast-undo { margin: 0; }
+.toast-action {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #93c5fd;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background var(--fast), color var(--fast);
+}
+.toast-action:hover { background: rgba(147, 197, 253, 0.15); color: #fff; }
+
+.toast-close {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color var(--fast), background var(--fast);
+}
+.toast-close:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+
+/* Shrinking bar along the bottom: how long until it closes */
+.toast-timer {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    transform-origin: left;
+    opacity: 0.8;
+}
+.toast-success .toast-timer { background: #10b981; }
+.toast-error   .toast-timer { background: var(--danger); }
+.toast.is-timed .toast-timer { animation: toast-timer var(--toast-duration, 4500ms) linear forwards; }
+.toast:hover .toast-timer,
+.toast:focus-within .toast-timer { animation-play-state: paused; }
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes toast-out {
+    to { opacity: 0; transform: translateX(24px); }
+}
+@keyframes toast-timer {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+}
+
+/* ── Page and cards ─────────────────────────────────────────── */
+
+/* "backwards", not "both": once it ends the animation lets go of transform,
+   so pop-up forms (Retire, Edit, Add) aren't trapped under the next card. */
+.main-content > * { animation: rise-in var(--medium) var(--ease-out) backwards; }
+.main-content > *:nth-child(2) { animation-delay: 30ms; }
+.main-content > *:nth-child(3) { animation-delay: 60ms; }
+.main-content > *:nth-child(4) { animation-delay: 90ms; }
+.main-content > *:nth-child(n+5) { animation-delay: 120ms; }
+.main-content > .toast-region { animation: none; }
+
+@keyframes rise-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.card { transition: box-shadow var(--medium) var(--ease-out), border-color var(--medium); }
+.card:hover { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); }
+
+/* Table rows light up under the cursor */
+tbody tr { transition: background var(--fast); }
+tbody tr:hover { background: #f8fafc; }
+
+/* ── Buttons ────────────────────────────────────────────────── */
+
+.btn,
+.status-btn {
+    transition: background var(--fast), color var(--fast), border-color var(--fast),
+                box-shadow var(--fast), transform 80ms ease-out;
+}
+.btn:active:not(:disabled),
+.status-btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:focus-visible,
+.toast-action:focus-visible,
+.toast-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* While a form is sending: the button says so and can't be clicked twice */
+.btn.is-busy,
+.status-btn.is-busy {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.85;
+}
+.btn.is-busy::after,
+.status-btn.is-busy::after {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-left: 8px;
+    vertical-align: -2px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Inline forms and badges ────────────────────────────────── */
+
+.inline-form[open] > .inline-form-body { animation: pop-in var(--fast) var(--ease-out); }
+details[open] > :not(summary) { animation: pop-in var(--fast) var(--ease-out); }
+@keyframes pop-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.badge { transition: background var(--fast), color var(--fast); }
+
+/* ── Phones: toasts at the top, full width ──────────────────── */
+
+@media (max-width: 768px) {
+    .toast-region { left: 16px; right: 16px; top: 12px; bottom: auto; width: auto; }
+    .toast-action, .toast-close { min-height: 36px; }
+    @keyframes toast-in {
+        from { opacity: 0; transform: translateY(-12px); }
+        to   { opacity: 1; transform: none; }
+    }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 1ms !important;
+    }
+    .toast.is-timed .toast-timer { animation: none; }
+}

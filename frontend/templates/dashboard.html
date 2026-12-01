@@ -64,7 +64,11 @@
                     </details>
                     <a href="{{ url_for('dashboard.team', business_id=biz.id) }}" class="btn btn-small btn-text">Team</a>
                     {{ retire_button(url_for('dashboard.retire_business', business_id=biz.id), "this business",
-                                     "Retire its buildings first.") }}
+                                     describe_inside({
+                                         "buildings": biz.buildings|length,
+                                         "rooms": biz.buildings|sum(attribute="room_count"),
+                                         "storage_units": biz.buildings|sum(attribute="storage_count"),
+                                         "items": biz.buildings|sum(attribute="item_count")})) }}
                 </div>
                 {% endif %}
             </div>

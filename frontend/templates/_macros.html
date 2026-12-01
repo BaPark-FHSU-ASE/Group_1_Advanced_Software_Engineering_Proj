@@ -2,17 +2,29 @@
   Shared bits of page markup.
 
   retire_button: a Retire button with a confirm step. Retiring hides the
-  record everywhere but keeps its movement history (NF-REQ-5); the API
-  refuses if anything is still inside it. Uses <details> like the other
-  inline forms, so it needs no JavaScript.
+  record everywhere but keeps its movement history (NF-REQ-5). If
+  something is still inside it, `inside` describes it ("2 rooms and 14
+  items") and the button retires all of it at once (cascade); the toast's
+  Undo brings the whole batch back. `hidden` adds form fields, e.g. the
+  building to return to. Uses <details>, so it needs no JavaScript.
 #}
-{% macro retire_button(action, what, note="", small=True) %}
+{% macro retire_button(action, what, inside="", small=True, hidden={}) %}
 <details class="inline-form">
     <summary class="btn {{ 'btn-small' if small }} btn-text btn-danger-text">Retire</summary>
     <form method="POST" action="{{ action }}" class="inline-form-body">
+        {% for name, value in hidden.items() %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}" />
+        {% endfor %}
+        {% if inside %}
+        <input type="hidden" name="cascade" value="1" />
+        <p class="confirm-text">Retire {{ what }} and everything inside it?</p>
+        <p class="retire-inside">{{ inside }}</p>
+        <p class="form-hint">All of it disappears from lists, counts and plans. Movement history is kept, and Undo brings it all back.</p>
+        <button type="submit" class="btn btn-danger btn-full">Retire it and everything inside</button>
+        {% else %}
         <p class="confirm-text">Retire {{ what }}? It disappears from lists, counts and plans, but its history is kept.</p>
-        {% if note %}<p class="form-hint">{{ note }}</p>{% endif %}
         <button type="submit" class="btn btn-danger btn-full">Yes, retire {{ what }}</button>
+        {% endif %}
     </form>
 </details>
 {% endmacro %}
