@@ -87,4 +87,40 @@
         document.querySelectorAll("form[data-sending]").forEach(function (f) { delete f.dataset.sending; });
         document.querySelectorAll(".is-busy").forEach(function (b) { b.classList.remove("is-busy"); });
     });
+
+    // ── Bulk retire (Items page) ──────────────────────────────────────────
+    // Select-all, a live count, and no confirm popup until something is
+    // ticked. Without JavaScript the boxes still submit; the server says so
+    // if none were ticked.
+    var bulkBar = document.querySelector("[data-bulk-bar]");
+    if (bulkBar) {
+        var all = document.querySelector("[data-bulk-all]");
+        var boxes = Array.prototype.slice.call(document.querySelectorAll("[data-bulk-item]"));
+        var count = bulkBar.querySelector("[data-bulk-count]");
+        var details = bulkBar.querySelector("details");
+        var submit = bulkBar.querySelector("[data-bulk-submit]");
+        var idleText = count.textContent;
+
+        var refresh = function () {
+            var n = boxes.filter(function (b) { return b.checked; }).length;
+            bulkBar.classList.toggle("has-selection", n > 0);
+            count.textContent = n ? n + " item" + (n === 1 ? "" : "s") + " selected" : idleText;
+            submit.textContent = n ? "Yes, retire " + n + " item" + (n === 1 ? "" : "s") : "Yes, retire them";
+            if (all) {
+                all.checked = n > 0 && n === boxes.length;
+                all.indeterminate = n > 0 && n < boxes.length;
+            }
+            if (!n) details.open = false;
+        };
+
+        if (all) all.addEventListener("change", function () {
+            boxes.forEach(function (b) { b.checked = all.checked; });
+            refresh();
+        });
+        boxes.forEach(function (b) { b.addEventListener("change", refresh); });
+        details.addEventListener("toggle", function () {
+            if (details.open && !boxes.some(function (b) { return b.checked; })) details.open = false;
+        });
+        refresh();
+    }
 })();

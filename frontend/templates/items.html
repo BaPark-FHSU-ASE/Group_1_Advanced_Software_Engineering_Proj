@@ -27,10 +27,32 @@
         </div>
         {% endif %}
 
+        {#- Bulk retire (owner only). The row checkboxes join this form
+            through form="bulk-retire", so the table stays as it is. Works
+            without JavaScript; main.js adds select-all and the live count. -#}
+        {% if is_owner and items %}
+        <form id="bulk-retire" method="POST" action="{{ url_for('items.bulk_retire_items') }}"></form>
+        <div class="bulk-bar" data-bulk-bar>
+            <span class="bulk-count" data-bulk-count>Tick items to retire several at once</span>
+            <details class="inline-form">
+                <summary class="btn btn-small btn-text btn-danger-text" data-bulk-open>Retire selected</summary>
+                <div class="inline-form-body">
+                    <p class="confirm-text">Retire the ticked items? They disappear from lists, counts and plans, but their history is kept.</p>
+                    <button type="submit" form="bulk-retire" class="btn btn-danger btn-full" data-bulk-submit>Yes, retire them</button>
+                </div>
+            </details>
+        </div>
+        {% endif %}
+
         <div class="card">
             <table class="table">
                 <thead>
                     <tr>
+                        {% if is_owner and items %}
+                        <th class="col-check">
+                            <input type="checkbox" data-bulk-all aria-label="Select all items" />
+                        </th>
+                        {% endif %}
                         <th>Item</th>
                         <th>Type</th>
                         <th>Status</th>
@@ -43,6 +65,12 @@
                 <tbody>
                     {% for item in items %}
                     <tr>
+                        {% if is_owner %}
+                        <td class="col-check">
+                            <input type="checkbox" name="item_ids" value="{{ item.id }}" form="bulk-retire"
+                                   data-bulk-item aria-label="Select {{ item.name }}" />
+                        </td>
+                        {% endif %}
                         <td><a href="{{ url_for('items.item_detail', item_id=item.id) }}">{{ item.name }}</a></td>
                         <td>{{ item.type }}</td>
                         <td>{{ status_badge(item.status) }} {{ expired_badge(item) }}</td>

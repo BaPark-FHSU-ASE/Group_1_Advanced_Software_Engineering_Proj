@@ -771,3 +771,10 @@ details[open] > :not(summary) { animation: pop-in var(--fast) var(--ease-out); }
     }
     .toast.is-timed .toast-timer { animation: none; }
 }
+
+/* Bulk retire on the Items page */
+.bulk-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.bulk-count { color: var(--muted); font-size: 13px; }
+.bulk-bar.has-selection .bulk-count { color: var(--text); font-weight: 600; }
+.table .col-check { width: 36px; padding-right: 0; }
+.table tbody tr:has([data-bulk-item]:checked) { background: #eff6ff; }
