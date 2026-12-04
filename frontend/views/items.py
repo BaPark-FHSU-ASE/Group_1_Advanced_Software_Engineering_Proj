@@ -123,6 +123,76 @@ def restore_item(item_id):
     return redirect(url_for("items.item_detail", item_id=item_id))
 
 
+# --- Bulk retire (owner only) --------------------------------------------------
+
+def _checked_ids():
+    """The item ids ticked on the Items page, in order, without repeats.
+    Undo sends them back as one comma-separated field."""
+    raw = request.form.getlist("item_ids")
+    if len(raw) == 1 and "," in raw[0]:
+        raw = raw[0].split(",")
+    ids = []
+    for value in raw:
+        value = value.strip()
+        if value.isdigit() and int(value) not in ids:
+            ids.append(int(value))
+    return ids
+
+
+def _plural(n):
+    return f"{n} item{'s' if n != 1 else ''}"
+
+
+def _for_each(ids, action):
+    """Run `action(user_id, item_id)` on each id. One failure (say, an item
+    in a business where the user is only an employee) doesn't stop the rest.
+    Returns (done_ids, first_error_message)."""
+    user_id = current_user_id()
+    done, first_error = [], None
+    for item_id in ids:
+        try:
+            action(user_id, item_id)
+        except api_client.ApiError as e:
+            first_error = first_error or e.message
+        else:
+            done.append(item_id)
+    return done, first_error
+
+
+@bp.route("/items/retire", methods=["POST"])
+@login_required
+def bulk_retire_items():
+    """Retire every ticked item. Uses the same one-item endpoint as the
+    item page, so the API still checks the owner role on each one."""
+    ids = _checked_ids()
+    if not ids:
+        flash("Tick at least one item to retire.", "error")
+        return redirect(url_for("items.items"))
+
+    done, error = _for_each(ids, api_client.retire_item)
+    # Error first: the toast's Undo button goes on the last message.
+    if error:
+        flash(f"Couldn't retire {_plural(len(ids) - len(done))}: {error}", "error")
+    if done:
+        flash(f"Retired {_plural(len(done))}. Their history is kept.", "success")
+        offer_undo("items.bulk_restore_items",
+                   fields={"item_ids": ",".join(str(i) for i in done)})
+    return redirect(url_for("items.items"))
+
+
+@bp.route("/items/restore", methods=["POST"])
+@login_required
+def bulk_restore_items():
+    """Undo for a bulk retire: restore every item it retired."""
+    ids = _checked_ids()
+    done, error = _for_each(ids, api_client.restore_item)
+    if error:
+        flash(f"Couldn't restore {_plural(len(ids) - len(done))}: {error}", "error")
+    if done:
+        flash(f"Restored {_plural(len(done))}.", "success")
+    return redirect(url_for("items.items"))
+
+
 # --- Movement history search and export (REQ-13) ----------------------------
 
 def _movement_filters():
